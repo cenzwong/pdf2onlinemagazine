@@ -25,8 +25,16 @@
         
         /* Realistic Book Shading & Structure */
         .book-container {
-            perspective: 1500px;
+            perspective: 2000px;
             transition: all 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            max-height: 100%;
+            overflow: hidden;
         }
         
         .book-binding {
@@ -37,6 +45,11 @@
                 inset 0 0 40px rgba(0,0,0,0.06);
             border-radius: 6px;
             transition: background 0.3s ease, border-color 0.3s ease;
+            display: flex;
+            align-items: stretch;
+            max-width: 100%;
+            max-height: 100%;
+            transform-style: preserve-3d;
         }
 
         /* Ambient backgrounds */
@@ -49,9 +62,8 @@
             background-color: #1a1b20;
             background-image: radial-gradient(circle at 50% 50%, rgba(35, 37, 46, 0.8) 0%, rgba(18, 19, 23, 0.95) 100%);
         }
-        .bg-sepia-table {
-            background-color: #f7f2ea;
-            background-image: radial-gradient(circle at 50% 50%, rgba(253, 250, 245, 0.5) 0%, rgba(235, 225, 210, 0.4) 100%);
+        .bg-plain {
+            background-color: #f1f5f9;
         }
 
         /* Crease of the open book */
@@ -61,7 +73,7 @@
             bottom: 0;
             left: 50%;
             width: 40px;
-            transform: translateX(-50%);
+            transform: translateX(-50%) translateZ(2px);
             z-index: 10;
             background: linear-gradient(
                 to right, 
@@ -114,26 +126,10 @@
 
         .reader-page-canvas {
             background-color: var(--bg-page, #ffffff);
-            max-width: 100%;
-            height: auto;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
             transition: filter 0.3s ease;
-        }
-
-        /* Page Turn Animation classes */
-        .page-slide-left-enter {
-            animation: slideLeft 0.3s forwards cubic-bezier(0.25, 0.46, 0.45, 0.94);
-        }
-        .page-slide-right-enter {
-            animation: slideRight 0.3s forwards cubic-bezier(0.25, 0.46, 0.45, 0.94);
-        }
-
-        @keyframes slideLeft {
-            0% { transform: translateX(20px) rotateY(-3deg); opacity: 0.7; }
-            100% { transform: translateX(0) rotateY(0deg); opacity: 1; }
-        }
-        @keyframes slideRight {
-            0% { transform: translateX(-20px) rotateY(3deg); opacity: 0.7; }
-            100% { transform: translateX(0) rotateY(0deg); opacity: 1; }
         }
 
         /* Smooth UI transitions */
@@ -142,9 +138,8 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col overflow-hidden smooth-transition">
+<body class="bg-slate-50 text-slate-900 h-screen w-screen flex flex-col overflow-hidden smooth-transition">
 
-    
     <!-- PDF.js Global Setup -->
     <script>
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -153,13 +148,13 @@
     <!-- Global Floating Alert System (replaces alert) -->
     <div id="alert-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 pointer-events-none max-w-sm"></div>
 
-    <!-- MAIN ONBOARDING SCREEN (Shows if no PDF loaded) -->
-    <div id="onboarding-screen" class="flex-1 flex flex-col justify-center items-center p-6 md:p-12 bg-slate-900 text-white relative overflow-y-auto no-scrollbar">
+    <!-- MAIN ONBOARDING SCREEN -->
+    <div id="onboarding-screen" class="flex-1 flex flex-col items-center bg-slate-900 text-white relative overflow-y-auto no-scrollbar py-12 px-4 md:px-8">
         <!-- Abstract glowing background blobs -->
         <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
         <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-amber-600/10 rounded-full blur-3xl pointer-events-none"></div>
 
-        <div class="max-w-xl w-full text-center relative z-10 space-y-8">
+        <div class="max-w-xl w-full text-center relative z-10 space-y-8 my-auto">
             <div class="flex flex-col items-center space-y-3">
                 <div class="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/30">
                     <i data-lucide="book-open" class="w-9 h-9 text-white"></i>
@@ -249,19 +244,18 @@
     </div>
 
 
-
     <!-- BOOK READER WORKSPACE (Hidden initially, shown when loaded) -->
-    <div id="reader-workspace" class="hidden flex-1 flex flex-col h-screen overflow-hidden relative">
+    <div id="reader-workspace" class="hidden flex-1 flex flex-col h-full overflow-hidden relative">
 
         <!-- TOP BAR CONTROLS -->
-        <header id="top-bar" class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between z-30 shadow-sm smooth-transition">
+        <header id="top-bar" class="bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-between z-30 shadow-sm smooth-transition flex-shrink-0">
             <div class="flex items-center gap-3">
                 <button onclick="unloadPDF()" class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition duration-150" title="Exit document">
                     <i data-lucide="chevron-left" class="w-5 h-5"></i>
                 </button>
                 <div class="h-6 w-px bg-slate-200"></div>
                 <div>
-                    <h2 id="doc-title" class="font-semibold text-slate-900 text-sm md:text-base max-w-[160px] md:max-w-xs truncate">Document Title</h2>
+                    <h2 id="doc-title" class="font-semibold text-slate-900 text-sm md:text-base max-w-[120px] md:max-w-xs truncate">Document Title</h2>
                     <p id="doc-info" class="text-xs text-slate-400 font-medium">Page -- of --</p>
                 </div>
             </div>
@@ -310,11 +304,11 @@
                         <div class="space-y-2">
                             <span class="text-xs font-semibold block text-slate-600">Layout Format</span>
                             <div class="grid grid-cols-2 gap-2">
-                                <button onclick="setViewMode('double')" id="layout-double-btn" class="flex items-center justify-center gap-2 px-3 py-2 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-medium transition duration-150">
+                                <button onclick="setViewMode(this, 'double')" id="layout-double-btn" class="flex items-center justify-center gap-2 px-3 py-2 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-medium transition duration-150">
                                     <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
                                     <span>Spread View</span>
                                 </button>
-                                <button onclick="setViewMode('single')" id="layout-single-btn" class="flex items-center justify-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 rounded-lg text-xs font-medium transition duration-150">
+                                <button onclick="setViewMode(this, 'single')" id="layout-single-btn" class="flex items-center justify-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 rounded-lg text-xs font-medium transition duration-150">
                                     <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                                     <span>Single Page</span>
                                 </button>
@@ -325,19 +319,19 @@
                         <div class="space-y-2">
                             <span class="text-xs font-semibold block text-slate-600">Reading Palette</span>
                             <div class="grid grid-cols-4 gap-1.5">
-                                <button onclick="setTheme('paper')" class="theme-btn border border-indigo-600 rounded-lg p-2 flex flex-col items-center justify-center gap-1 hover:brightness-95" style="background: #fdfbf7;">
+                                <button onclick="setTheme(this, 'paper')" class="theme-btn border border-indigo-600 rounded-lg p-2 flex flex-col items-center justify-center gap-1 hover:brightness-95" style="background: #fdfbf7;">
                                     <span class="w-4 h-4 rounded-full border border-slate-200" style="background: #fdfbf7;"></span>
                                     <span class="text-[9px] font-semibold text-slate-800">Paper</span>
                                 </button>
-                                <button onclick="setTheme('sepia')" class="theme-btn border border-transparent rounded-lg p-2 flex flex-col items-center justify-center gap-1 hover:brightness-95" style="background: #f4edd8;">
+                                <button onclick="setTheme(this, 'sepia')" class="theme-btn border border-transparent rounded-lg p-2 flex flex-col items-center justify-center gap-1 hover:brightness-95" style="background: #f4edd8;">
                                     <span class="w-4 h-4 rounded-full border border-slate-300" style="background: #f4edd8;"></span>
                                     <span class="text-[9px] font-semibold text-amber-900">Sepia</span>
                                 </button>
-                                <button onclick="setTheme('dark')" class="theme-btn border border-transparent rounded-lg p-2 flex flex-col items-center justify-center gap-1 hover:brightness-95" style="background: #22252a;">
+                                <button onclick="setTheme(this, 'dark')" class="theme-btn border border-transparent rounded-lg p-2 flex flex-col items-center justify-center gap-1 hover:brightness-95" style="background: #22252a;">
                                     <span class="w-4 h-4 rounded-full" style="background: #22252a;"></span>
                                     <span class="text-[9px] font-semibold text-slate-300">Dim</span>
                                 </button>
-                                <button onclick="setTheme('night')" class="theme-btn border border-transparent rounded-lg p-2 flex flex-col items-center justify-center gap-1 hover:brightness-95" style="background: #0f1012;">
+                                <button onclick="setTheme(this, 'night')" class="theme-btn border border-transparent rounded-lg p-2 flex flex-col items-center justify-center gap-1 hover:brightness-95" style="background: #0f1012;">
                                     <span class="w-4 h-4 rounded-full" style="background: #0f1012;"></span>
                                     <span class="text-[9px] font-semibold text-slate-400">Night</span>
                                 </button>
@@ -348,9 +342,9 @@
                         <div class="space-y-2">
                             <span class="text-xs font-semibold block text-slate-600">Ambient Background</span>
                             <div class="grid grid-cols-3 gap-1.5">
-                                <button onclick="setBackdrop('wood')" id="backdrop-wood-btn" class="backdrop-btn px-2 py-1.5 border border-indigo-200 bg-slate-50 rounded-lg text-[10px] font-semibold transition">Wood</button>
-                                <button onclick="setBackdrop('linen')" id="backdrop-linen-btn" class="backdrop-btn px-2 py-1.5 border border-transparent bg-slate-50 rounded-lg text-[10px] font-semibold transition">Linen</button>
-                                <button onclick="setBackdrop('plain')" id="backdrop-plain-btn" class="backdrop-btn px-2 py-1.5 border border-transparent bg-slate-50 rounded-lg text-[10px] font-semibold transition">Plain</button>
+                                <button onclick="setBackdrop(this, 'wood')" id="backdrop-wood-btn" class="backdrop-btn px-2 py-1.5 border border-indigo-200 bg-indigo-50 rounded-lg text-[10px] font-semibold transition">Wood</button>
+                                <button onclick="setBackdrop(this, 'linen')" id="backdrop-linen-btn" class="backdrop-btn px-2 py-1.5 border border-transparent bg-slate-50 rounded-lg text-[10px] font-semibold transition">Linen</button>
+                                <button onclick="setBackdrop(this, 'plain')" id="backdrop-plain-btn" class="backdrop-btn px-2 py-1.5 border border-transparent bg-slate-50 rounded-lg text-[10px] font-semibold transition">Plain</button>
                             </div>
                         </div>
 
@@ -373,13 +367,11 @@
             </div>
         </header>
 
-
-
         <!-- CONTAINER FRAME (Sidebar + Reader Canvas Area) -->
-        <div class="flex-1 flex overflow-hidden relative">
+        <div class="flex-1 flex overflow-hidden relative min-h-0 w-full">
             
             <!-- MAIN READING CARREL / VIEWPORT -->
-            <main id="reader-carrel" class="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-8 flex flex-col items-center justify-start bg-wood transition duration-300 relative no-scrollbar select-none">
+            <main id="reader-carrel" class="flex-1 overflow-hidden p-3 md:p-6 flex flex-col items-center justify-center bg-wood transition duration-300 relative select-none h-full min-h-0 min-w-0">
                 
                 <!-- Floating Nav Touch Areas (Ideal for Tablet swipes/taps) -->
                 <div class="absolute left-0 top-0 bottom-0 w-1/12 md:w-1/6 z-20 cursor-w-resize flex items-center justify-start p-4 hover:bg-gradient-to-r hover:from-black/5 hover:to-transparent group" onclick="prevPage()">
@@ -402,21 +394,33 @@
                 </div>
 
                 <!-- THE REALISTIC 3D BOOK WRAPPER -->
-                <div id="book-viewport" class="my-auto book-container flex items-center justify-center w-full max-w-full origin-center">
+                <div id="book-viewport" class="book-container relative w-full h-full flex items-center justify-center overflow-hidden">
                     
-                    <div id="book-element" class="book-binding flex flex-row items-stretch select-none border border-black/10 overflow-hidden relative theme-paper">
+                    <div id="book-element" class="book-binding select-none border border-black/10 overflow-hidden relative theme-paper">
                         
-                        <!-- 3D Crease Spine effect (for double layout) -->
+                        <!-- 3D Crease Spine effect -->
                         <div id="book-spine" class="book-crease"></div>
 
                         <!-- Left Page Container (Shown only in spread/double view) -->
-                        <div id="left-page-container" class="flex-1 overflow-hidden relative flex justify-end bg-[var(--bg-page)] page-depth-left">
+                        <div id="left-page-container" class="w-1/2 overflow-hidden relative flex justify-end bg-[var(--bg-page)] page-depth-left">
                             <canvas id="left-page-canvas" class="reader-page-canvas shadow-inner"></canvas>
                         </div>
 
                         <!-- Right Page Container -->
-                        <div id="right-page-container" class="flex-1 overflow-hidden relative flex justify-start bg-[var(--bg-page)] page-depth-right">
+                        <div id="right-page-container" class="w-1/2 overflow-hidden relative flex justify-start bg-[var(--bg-page)] page-depth-right">
                             <canvas id="right-page-canvas" class="reader-page-canvas"></canvas>
+                        </div>
+
+                        <!-- 3D FLIPPING PAGE ELEMENT (Only active during flip animations) -->
+                        <div id="flip-page-element" class="absolute top-0 bottom-0 w-1/12 hidden" style="transform-style: preserve-3d; z-index: 50; transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1); box-shadow: 0 10px 35px rgba(0,0,0,0.3);">
+                            <!-- Front side of flipping page -->
+                            <div class="absolute inset-0 bg-[var(--bg-page)]" style="backface-visibility: hidden; z-index: 2;">
+                                <canvas id="flip-front-canvas" class="w-full h-full object-contain"></canvas>
+                            </div>
+                            <!-- Back side of flipping page (Rotated 180 degrees) -->
+                            <div class="absolute inset-0 bg-[var(--bg-page)]" style="backface-visibility: hidden; transform: rotateY(180deg); z-index: 1;">
+                                <canvas id="flip-back-canvas" class="w-full h-full object-contain"></canvas>
+                            </div>
                         </div>
 
                     </div>
@@ -490,7 +494,7 @@
 
 
         <!-- BOTTOM NAVIGATION TIMELINE -->
-        <footer class="bg-white border-t border-slate-200 px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-4 z-20 shadow-lg select-none smooth-transition">
+        <footer class="bg-white border-t border-slate-200 px-6 py-3 flex flex-col md:flex-row items-center justify-between gap-3 z-20 shadow-lg select-none smooth-transition flex-shrink-0">
             
             <!-- Floating Mobile Arrows & Label -->
             <div class="flex md:hidden items-center justify-between w-full">
@@ -515,7 +519,7 @@
             </div>
 
             <div class="hidden md:flex items-center gap-4 min-w-[120px] justify-end">
-                <span class="text-xs font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-3 py-1 rounded-full flex items-center gap-1.5">
+                <span class="text-xs font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-3 py-1 rounded-full flex items-center gap-1.5 font-sans">
                     <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
                     <span>Page <span class="current-page-label">1</span> of <span class="total-pages-label">1</span></span>
                 </span>
@@ -523,7 +527,6 @@
         </footer>
 
     </div>
-
 
 
     <script>
@@ -541,24 +544,22 @@
         let sidebarOpen = false;
         let currentSidebarTab = 'thumbs';
         let docTitle = "document.pdf";
-        let renderQueue = [];
-        let isRendering = false;
-        let activeRenderTasks = {}; // Store render tasks keyed by canvasId to prevent cross-canvas cancellation conflicts
+        let activeRenderTasks = {}; // Store render tasks keyed by canvasId
         let savedBookmarks = [];
         let searchResults = [];
+        let isAnimating = false; // Page-flip lock guard
 
         // Touch gesture tracking for swipe page turning
         let touchStartX = 0;
         let touchEndX = 0;
 
-
         /* ==========================================
            CORE INITIALIZATION & DEEP LINK DETECTION
            ========================================== */
         window.onload = function() {
-            // Check query parameter URL: e.g. ?pdf=url
+            // Check query parameters: supports ?pdf=... and ?url=...
             const urlParams = new URLSearchParams(window.location.search);
-            const pdfParam = urlParams.get('pdf');
+            const pdfParam = urlParams.get('pdf') || urlParams.get('url');
 
             if (pdfParam) {
                 loadPDF(decodeURIComponent(pdfParam), getFilenameFromURL(pdfParam));
@@ -569,7 +570,10 @@
             
             // Adjust layouts for mobile viewport immediately
             autoDetectViewMode();
-            window.addEventListener('resize', autoDetectViewMode);
+            window.addEventListener('resize', () => {
+                autoDetectViewMode();
+                recalculateViewportScale();
+            });
 
             // Setup Touch Listeners for gesture navigation
             const touchArea = document.getElementById('reader-carrel');
@@ -588,13 +592,12 @@
             if (pdfDoc) {
                 const width = window.innerWidth;
                 if (width < 1024 && viewMode === 'double') {
-                    setViewMode('single');
+                    setViewMode(document.getElementById('layout-single-btn'), 'single');
                 } else if (width >= 1024 && viewMode === 'single') {
-                    setViewMode('double');
+                    setViewMode(document.getElementById('layout-double-btn'), 'double');
                 }
             }
         }
-
 
         /* ==========================================
            ALERTS & TOASTS SYSTEM
@@ -636,7 +639,6 @@
             }, 4500);
         }
 
-
         /* ==========================================
            DOCUMENT INPUT/PRESET LOADERS
            ========================================== */
@@ -675,7 +677,6 @@
             }
         }
 
-
         /* ==========================================
            PDF RENDERING & ENGINE CONTROL
            ========================================== */
@@ -690,7 +691,7 @@
             document.getElementById('doc-title').textContent = filename;
 
             try {
-                // Initialize clean slate variables
+                // Initialize clean variables
                 currentPageNum = 1;
                 savedBookmarks = getSavedBookmarks(filename);
 
@@ -706,9 +707,9 @@
 
                 // Handle default responsive views
                 if (window.innerWidth < 1024) {
-                    setViewMode('single');
+                    setViewMode(document.getElementById('layout-single-btn'), 'single');
                 } else {
-                    setViewMode('double');
+                    setViewMode(document.getElementById('layout-double-btn'), 'double');
                 }
 
                 // Initial UI layout updates
@@ -720,7 +721,7 @@
 
             } catch (error) {
                 console.error('Error rendering PDF: ', error);
-                triggerAlert('Failed to load PDF. Check network connectivity or CORS accessibility.', 'error');
+                triggerAlert('Failed to load PDF. Check network connectivity, CORS availability, or sandbox constraints.', 'error');
                 // Re-enable onboarding screen
                 document.getElementById('onboarding-screen').classList.remove('hidden');
                 document.getElementById('reader-workspace').classList.add('hidden');
@@ -731,14 +732,13 @@
             pdfDoc = null;
             document.getElementById('onboarding-screen').classList.remove('hidden');
             document.getElementById('reader-workspace').classList.add('hidden');
-            // Clean url param query to be tidy with safety guardrails for sandboxed sandboxes/iframes
+            // Clean url parameters safely
             try {
                 window.history.replaceState({}, document.title, window.location.pathname);
             } catch (error) {
                 console.warn("Unable to clear browser history query due to environment sandbox restrictions:", error);
             }
         }
-
 
         /* ==========================================
            CORE RENDER PAGE VIEWPORT CHUNKS
@@ -751,35 +751,33 @@
             document.getElementById('book-viewport').classList.add('hidden');
 
             try {
-                // Render Page 1 Left, Page 2 Right (In Double View)
                 if (viewMode === 'double') {
-                    document.getElementById('left-page-container').classList.remove('hidden');
-                    document.getElementById('book-spine').classList.remove('hidden');
-
-                    const hasLeft = currentPageNum > 1;
-                    const leftPageNum = currentPageNum;
-                    const rightPageNum = currentPageNum + 1;
-
-                    // Load Left canvas page if available
-                    if (hasLeft) {
-                        await renderPageCanvas('left-page-canvas', leftPageNum);
-                    } else {
-                        // Empty Cover/Landing layout inside book (Page 1 centered)
-                        clearCanvas('left-page-canvas');
+                    // Spread View page pairings: Page 1 centered on right, Page 2 & 3 side-by-side
+                    if (currentPageNum === 1) {
                         document.getElementById('left-page-container').classList.add('hidden');
                         document.getElementById('book-spine').classList.add('hidden');
-                    }
-
-                    // Load Right canvas page
-                    if (rightPageNum <= totalPages) {
-                        await renderPageCanvas('right-page-canvas', rightPageNum);
+                        await renderPageCanvas('right-page-canvas', 1);
                     } else {
-                        clearCanvas('right-page-canvas');
+                        document.getElementById('left-page-container').classList.remove('hidden');
+                        document.getElementById('book-spine').classList.remove('hidden');
+                        
+                        // Left page is even, Right page is odd
+                        await renderPageCanvas('left-page-canvas', currentPageNum);
+                        
+                        if (currentPageNum + 1 <= totalPages) {
+                            document.getElementById('right-page-container').classList.remove('hidden');
+                            await renderPageCanvas('right-page-canvas', currentPageNum + 1);
+                        } else {
+                            // Blank canvas if no right page exists at the end
+                            clearCanvas('right-page-canvas');
+                            document.getElementById('right-page-container').classList.add('hidden');
+                        }
                     }
                 } else {
-                    // Single View Mode: Hide Left Container, maximize right
+                    // Single View Mode: Hide Left Container completely
                     document.getElementById('left-page-container').classList.add('hidden');
                     document.getElementById('book-spine').classList.add('hidden');
+                    document.getElementById('right-page-container').classList.remove('hidden');
                     await renderPageCanvas('right-page-canvas', currentPageNum);
                 }
 
@@ -800,44 +798,36 @@
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
             
-            // Cancel any ongoing rendering for this specific canvas to prevent overlapping draw operations
+            // Cancel any ongoing rendering for this specific canvas
             if (activeRenderTasks[canvasId]) {
                 try {
                     activeRenderTasks[canvasId].cancel();
-                } catch (e) {
-                    // Ignore errors during cancel invocation
-                }
+                } catch (e) {}
                 activeRenderTasks[canvasId] = null;
             }
 
-            const page = await pdfDoc.getPage(pageNumber);
-            
-            // Scaled based on optimal resolution
-            const viewport = page.getViewport({ scale: renderScale });
-            
-            canvas.height = viewport.height;
-            canvas.width = viewport.width;
-
-            const renderContext = {
-                canvasContext: ctx,
-                viewport: viewport
-            };
-
-            const renderTask = page.render(renderContext);
-            activeRenderTasks[canvasId] = renderTask;
-
             try {
+                const page = await pdfDoc.getPage(pageNumber);
+                const viewport = page.getViewport({ scale: renderScale });
+                
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+
+                const renderContext = {
+                    canvasContext: ctx,
+                    viewport: viewport
+                };
+
+                const renderTask = page.render(renderContext);
+                activeRenderTasks[canvasId] = renderTask;
+
                 await renderTask.promise;
             } catch (err) {
-                // Silently absorb expected RenderingCancelledException when page navigation is fast
-                if (err.name === 'RenderingCancelledException' || err.message?.includes('cancelled')) {
-                    // This is expected behavior during rapid page changes
-                } else {
-                    throw err; // Let actual errors bubble up
+                if (err.name !== 'RenderingCancelledException' && !err.message?.includes('cancelled')) {
+                    throw err;
                 }
             } finally {
-                // Clear the task reference if it hasn't been replaced by a newer task
-                if (activeRenderTasks[canvasId] === renderTask) {
+                if (activeRenderTasks[canvasId]) {
                     activeRenderTasks[canvasId] = null;
                 }
             }
@@ -845,81 +835,227 @@
 
         function clearCanvas(canvasId) {
             const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
             const ctx = canvas.getContext('2d');
             ctx.clearRect(0, 0, canvas.width, canvas.height);
         }
 
-
         /* ==========================================
            DYNAMIC AUTO VIEWPORT SCALER
            ========================================== */
-        function recalculateViewportScale() {
-            const viewport = document.getElementById('book-viewport');
-            const carrel = document.getElementById('reader-carrel');
-            const book = document.getElementById('book-element');
-
-            if (!viewport || !carrel || !book) return;
-
-            // Compute scaling factors to fit viewport without scrollbars
-            const maxWidth = carrel.clientWidth - 48; // padding margin
-            const maxHeight = carrel.clientHeight - 48;
-
-            const bookWidth = book.scrollWidth;
-            const bookHeight = book.scrollHeight;
-
-            if (bookWidth === 0 || bookHeight === 0) return;
-
-            // Multiplier ratio
-            const scaleWidth = maxWidth / bookWidth;
-            const scaleHeight = maxHeight / bookHeight;
-            let finalScale = Math.min(scaleWidth, scaleHeight, 1.25); // Limit upper bounds size for ergonomics
-
-            // Apply style transforms
-            viewport.style.transform = `scale(${finalScale * scale})`;
-        }
-
-
-        /* ==========================================
-           PAGE NAVIGATION & ACTIONS
-           ========================================== */
-        function nextPage() {
+        async function recalculateViewportScale() {
             if (!pdfDoc) return;
             
-            const step = (viewMode === 'double') ? 2 : 1;
-            if (currentPageNum + step <= totalPages) {
-                // Apply sliding class
-                document.getElementById('book-viewport').classList.add('page-slide-left-enter');
-                currentPageNum += step;
+            const carrel = document.getElementById('reader-carrel');
+            const book = document.getElementById('book-element');
+            
+            if (!carrel || !book) return;
+
+            // Determine safety padding margins dynamically
+            const isMobile = window.innerWidth < 768;
+            const padding = isMobile ? 12 : 48;
+            
+            const availWidth = carrel.clientWidth - padding;
+            const availHeight = carrel.clientHeight - padding;
+
+            if (availWidth <= 0 || availHeight <= 0) return;
+
+            try {
+                const page = await pdfDoc.getPage(currentPageNum);
+                const pageViewport = page.getViewport({ scale: 1.0 });
+                const pageRatio = pageViewport.width / pageViewport.height;
+
+                let targetWidth, targetHeight;
+                const isDoubleActive = (viewMode === 'double' && currentPageNum > 1);
+
+                if (isDoubleActive) {
+                    const bookRatio = pageRatio * 2;
+                    if (availWidth / availHeight > bookRatio) {
+                        targetHeight = availHeight;
+                        targetWidth = availHeight * bookRatio;
+                    } else {
+                        targetWidth = availWidth;
+                        targetHeight = availWidth / bookRatio;
+                    }
+                } else {
+                    const bookRatio = pageRatio;
+                    if (availWidth / availHeight > bookRatio) {
+                        targetHeight = availHeight;
+                        targetWidth = availHeight * bookRatio;
+                    } else {
+                        targetWidth = availWidth;
+                        targetHeight = availWidth / bookRatio;
+                    }
+                }
+
+                // Apply zoom factor
+                const zoomMultiplier = Math.max(0.5, Math.min(2.0, scale));
+                targetWidth *= zoomMultiplier;
+                targetHeight *= zoomMultiplier;
+
+                // Ensure boundaries never trigger container overflow
+                if (targetWidth > availWidth) {
+                    const adjustRatio = availWidth / targetWidth;
+                    targetWidth = availWidth;
+                    targetHeight *= adjustRatio;
+                }
+                if (targetHeight > availHeight) {
+                    const adjustRatio = availHeight / targetHeight;
+                    targetHeight = availHeight;
+                    targetWidth *= adjustRatio;
+                }
+
+                book.style.width = `${targetWidth}px`;
+                book.style.height = `${targetHeight}px`;
+
+            } catch (err) {
+                console.error("Error setting custom page scaling bounds:", err);
+            }
+        }
+
+        /* ==========================================
+           3D PAGE-FLIP NAVIGATION ENGINE
+           ========================================== */
+        async function animatePageFlip3D(direction) {
+            if (isAnimating || !pdfDoc) return;
+            isAnimating = true;
+
+            const flipElement = document.getElementById('flip-page-element');
+            const flipFrontCanvas = document.getElementById('flip-front-canvas');
+            const flipBackCanvas = document.getElementById('flip-back-canvas');
+            
+            // Measure precise heights/widths matching active book containers
+            const activePageWidth = document.getElementById('right-page-container').clientWidth;
+            flipElement.style.width = `${activePageWidth}px`;
+
+            try {
+                if (direction === 'forward') {
+                    // Flipping from Right to Left
+                    const currentRightPageNum = (currentPageNum === 1) ? 1 : currentPageNum + 1;
+                    const nextLeftPageNum = (currentPageNum === 1) ? 2 : currentPageNum + 2;
+                    const nextRightPageNum = nextLeftPageNum + 1;
+
+                    // Set up canvas visual templates in flipping overlay card
+                    await renderPageCanvas('flip-front-canvas', currentRightPageNum);
+                    await renderPageCanvas('flip-back-canvas', nextLeftPageNum);
+
+                    // Pre-render updated right static page immediately in background
+                    if (nextRightPageNum <= totalPages) {
+                        await renderPageCanvas('right-page-canvas', nextRightPageNum);
+                    } else {
+                        clearCanvas('right-page-canvas');
+                    }
+
+                    // Reset 3D origin layout anchors to the center hinge
+                    flipElement.style.left = '50%';
+                    flipElement.style.transformOrigin = 'left center';
+                    flipElement.style.transform = 'rotateY(0deg)';
+                    flipElement.classList.remove('hidden');
+
+                    // Allow requestAnimationFrame cycle to trigger transitions smoothly
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            flipElement.style.transform = 'rotateY(-180deg)';
+                        });
+                    });
+
+                    setTimeout(async () => {
+                        currentPageNum = nextLeftPageNum;
+                        await renderPageSpread();
+                        updatePageUI();
+                        
+                        flipElement.classList.add('hidden');
+                        flipElement.style.transform = 'rotateY(0deg)';
+                        isAnimating = false;
+                    }, 500);
+
+                } else if (direction === 'backward') {
+                    // Flipping from Left to Right
+                    const prevLeftPageNum = (currentPageNum === 2) ? 1 : currentPageNum - 2;
+                    const prevRightPageNum = (prevLeftPageNum === 1) ? 1 : prevLeftPageNum + 1;
+
+                    // Set up canvas visual templates
+                    await renderPageCanvas('flip-front-canvas', currentPageNum);
+                    await renderPageCanvas('flip-back-canvas', prevRightPageNum);
+
+                    // Pre-render updated left static page in background
+                    if (prevLeftPageNum > 1) {
+                        await renderPageCanvas('left-page-canvas', prevLeftPageNum);
+                    } else {
+                        clearCanvas('left-page-canvas');
+                    }
+
+                    // Reset 3D origin layout anchors to left side
+                    flipElement.style.left = '0';
+                    flipElement.style.transformOrigin = 'right center';
+                    flipElement.style.transform = 'rotateY(0deg)';
+                    flipElement.classList.remove('hidden');
+
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            flipElement.style.transform = 'rotateY(180deg)';
+                        });
+                    });
+
+                    setTimeout(async () => {
+                        currentPageNum = prevLeftPageNum;
+                        await renderPageSpread();
+                        updatePageUI();
+                        
+                        flipElement.classList.add('hidden');
+                        flipElement.style.transform = 'rotateY(0deg)';
+                        isAnimating = false;
+                    }, 500);
+                }
+            } catch (error) {
+                console.error("3D page flip rendering aborted:", error);
+                isAnimating = false;
                 renderPageSpread();
-                updatePageUI();
-                setTimeout(() => {
-                    document.getElementById('book-viewport').classList.remove('page-slide-left-enter');
-                }, 310);
+            }
+        }
+
+        /* ==========================================
+           PAGE NAVIGATION HANDLERS
+           ========================================== */
+        function nextPage() {
+            if (!pdfDoc || isAnimating) return;
+            
+            if (viewMode === 'double') {
+                const nextP = (currentPageNum === 1) ? 2 : currentPageNum + 2;
+                if (nextP <= totalPages) {
+                    animatePageFlip3D('forward');
+                } else {
+                    triggerAlert('You have reached the final page.');
+                }
             } else {
-                triggerAlert('You have reached the final page.');
+                if (currentPageNum + 1 <= totalPages) {
+                    currentPageNum++;
+                    renderPageSpread();
+                    updatePageUI();
+                } else {
+                    triggerAlert('You have reached the final page.');
+                }
             }
         }
 
         function prevPage() {
-            if (!pdfDoc) return;
+            if (!pdfDoc || isAnimating) return;
 
-            const step = (viewMode === 'double') ? 2 : 1;
-            if (currentPageNum - step >= 1) {
-                // Apply sliding class
-                document.getElementById('book-viewport').classList.add('page-slide-right-enter');
-                currentPageNum -= step;
-                renderPageSpread();
-                updatePageUI();
-                setTimeout(() => {
-                    document.getElementById('book-viewport').classList.remove('page-slide-right-enter');
-                }, 310);
-            } else if (currentPageNum !== 1) {
-                // Edge bounds snap to 1
-                currentPageNum = 1;
-                renderPageSpread();
-                updatePageUI();
+            if (viewMode === 'double') {
+                const prevP = (currentPageNum === 2) ? 1 : currentPageNum - 2;
+                if (prevP >= 1) {
+                    animatePageFlip3D('backward');
+                } else {
+                    triggerAlert('This is the first page of the document.');
+                }
             } else {
-                triggerAlert('This is the first page of the document.');
+                if (currentPageNum - 1 >= 1) {
+                    currentPageNum--;
+                    renderPageSpread();
+                    updatePageUI();
+                } else {
+                    triggerAlert('This is the first page of the document.');
+                }
             }
         }
 
@@ -927,7 +1063,7 @@
             let pageNum = parseInt(pageNo);
             if (isNaN(pageNum) || pageNum < 1 || pageNum > totalPages) return;
 
-            // In double mode, align jump with correct page pairs (usually odd numbers start left)
+            // Align jump paired spreads to left boundaries
             if (viewMode === 'double' && pageNum > 1 && pageNum % 2 !== 0) {
                 pageNum--;
             }
@@ -954,102 +1090,102 @@
             const swipeDistance = touchEndX - touchStartX;
             if (Math.abs(swipeDistance) > 80) {
                 if (swipeDistance > 0) {
-                    prevPage(); // swipe right
+                    prevPage();
                 } else {
-                    nextPage(); // swipe left
+                    nextPage();
                 }
             }
         }
-
 
         /* ==========================================
            UI CONTROL PANEL ACTIONS
            ========================================== */
         function updatePageUI() {
-            // Update labels
             const labelsCur = document.querySelectorAll('.current-page-label');
             const labelsTot = document.querySelectorAll('.total-pages-label');
             
             labelsCur.forEach(l => l.textContent = currentPageNum);
             labelsTot.forEach(l => l.textContent = totalPages);
 
-            // Scrubber
             document.getElementById('page-scrubber').value = currentPageNum;
             document.getElementById('page-input-jump').value = currentPageNum;
             
-            const docInfoStr = (viewMode === 'double' && currentPageNum < totalPages)
+            const docInfoStr = (viewMode === 'double' && currentPageNum > 1 && currentPageNum < totalPages)
                 ? `Pages ${currentPageNum}-${currentPageNum+1} of ${totalPages}`
                 : `Page ${currentPageNum} of ${totalPages}`;
             document.getElementById('doc-info').textContent = docInfoStr;
 
-            // Sync bookmarks button UI highlight
             syncBookmarkIconState();
         }
 
-        function setViewMode(mode) {
+        function setViewMode(btnElement, mode) {
             viewMode = mode;
             
             const doubleBtn = document.getElementById('layout-double-btn');
             const singleBtn = document.getElementById('layout-single-btn');
+            const leftContainer = document.getElementById('left-page-container');
+            const rightContainer = document.getElementById('right-page-container');
 
             if (mode === 'double') {
                 doubleBtn.className = "flex items-center justify-center gap-2 px-3 py-2 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-medium transition duration-150";
                 singleBtn.className = "flex items-center justify-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 rounded-lg text-xs font-medium transition duration-150";
+                
+                leftContainer.style.width = '50%';
+                rightContainer.style.width = '50%';
             } else {
                 singleBtn.className = "flex items-center justify-center gap-2 px-3 py-2 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-medium transition duration-150";
                 doubleBtn.className = "flex items-center justify-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 rounded-lg text-xs font-medium transition duration-150";
+                
+                leftContainer.style.display = 'none';
+                rightContainer.style.width = '100%';
+            }
+
+            // Sync layout pairing alignments
+            if (viewMode === 'double' && currentPageNum > 1 && currentPageNum % 2 !== 0) {
+                currentPageNum--;
             }
 
             renderPageSpread();
             updatePageUI();
         }
 
-        function setTheme(theme) {
+        function setTheme(btnElement, theme) {
             currentTheme = theme;
             
-            // Remove previous theme classes
             const bookEl = document.getElementById('book-element');
             bookEl.classList.remove('theme-paper', 'theme-sepia', 'theme-dark', 'theme-night');
             bookEl.classList.add(`theme-${theme}`);
 
-            // Outline highlights inside visual dropdown settings
             const buttons = document.querySelectorAll('.theme-btn');
             buttons.forEach(btn => {
                 btn.classList.remove('border-indigo-600');
                 btn.classList.add('border-transparent');
             });
 
-            // Set current target button style active
-            event.currentTarget.classList.remove('border-transparent');
-            event.currentTarget.classList.add('border-indigo-600');
+            if (btnElement) {
+                btnElement.classList.remove('border-transparent');
+                btnElement.classList.add('border-indigo-600');
+            }
         }
 
-        function setBackdrop(backdrop) {
+        function setBackdrop(btnElement, backdrop) {
             currentBackdrop = backdrop;
             const carrel = document.getElementById('reader-carrel');
             
-            carrel.classList.remove('bg-wood', 'bg-linen', 'bg-sepia-table', 'bg-slate-100');
-            
-            if (backdrop === 'wood') {
-                carrel.classList.add('bg-wood');
-            } else if (backdrop === 'linen') {
-                carrel.classList.add('bg-linen');
-            } else {
-                carrel.classList.add('bg-slate-100');
-            }
+            carrel.classList.remove('bg-wood', 'bg-linen', 'bg-plain');
+            carrel.classList.add(`bg-${backdrop}`);
 
-            // Sync visual highlights on dropdown selection
             const buttons = document.querySelectorAll('.backdrop-btn');
             buttons.forEach(btn => {
                 btn.classList.remove('border-indigo-200', 'bg-indigo-50', 'text-indigo-700');
                 btn.classList.add('border-transparent', 'bg-slate-50', 'text-slate-600');
             });
 
-            const activeBtn = document.getElementById(`backdrop-${backdrop}-btn`);
-            activeBtn.classList.remove('border-transparent', 'bg-slate-50', 'text-slate-600');
-            activeBtn.classList.add('border-indigo-200', 'bg-indigo-50', 'text-indigo-700');
+            if (btnElement) {
+                btnElement.classList.remove('border-transparent', 'bg-slate-50', 'text-slate-600');
+                btnElement.classList.add('border-indigo-200', 'bg-indigo-50', 'text-indigo-700');
+            }
         }
-
 
         /* ==========================================
            ZOOM CONFIGURATIONS
@@ -1070,7 +1206,6 @@
             }
         }
 
-
         /* ==========================================
            INTERACTIVE COLLAPSIBLE SIDEBAR
            ========================================== */
@@ -1082,7 +1217,6 @@
             } else {
                 sidebar.classList.remove('translate-x-full');
                 sidebarOpen = true;
-                // Generate thumbnails or refresh active states
             }
         }
 
@@ -1115,7 +1249,6 @@
             const panel = document.getElementById(id);
             panel.classList.toggle('hidden');
             
-            // Close dropdown safely when clicking outside bounds
             const listener = (e) => {
                 if (!panel.contains(e.target) && !e.target.closest('[onclick^="toggleDropdown"]')) {
                     panel.classList.add('hidden');
@@ -1128,15 +1261,14 @@
             }
         }
 
-
         /* ==========================================
            THUMBNAILS GENERATOR
            ========================================== */
         async function generateThumbnails() {
             const container = document.getElementById('thumbnails-grid');
-            container.innerHTML = ''; // reset preview deck
+            container.innerHTML = ''; 
 
-            const pagesToRender = Math.min(totalPages, 40); // cap initial grid render for high speed performance
+            const pagesToRender = Math.min(totalPages, 40); 
 
             for (let i = 1; i <= pagesToRender; i++) {
                 const item = document.createElement('div');
@@ -1158,7 +1290,6 @@
                 item.appendChild(label);
                 container.appendChild(item);
 
-                // Render thumbnail async without blocking Main readerthread
                 renderThumbnailCanvas(canvas, i);
             }
 
@@ -1173,7 +1304,7 @@
         async function renderThumbnailCanvas(canvas, pageNum) {
             try {
                 const page = await pdfDoc.getPage(pageNum);
-                const viewport = page.getViewport({ scale: 0.25 }); // micro scales
+                const viewport = page.getViewport({ scale: 0.25 }); 
                 const ctx = canvas.getContext('2d');
                 canvas.height = viewport.height;
                 canvas.width = viewport.width;
@@ -1187,7 +1318,6 @@
                 console.error("error rendering micro thumbnail canvas page", pageNum, err);
             }
         }
-
 
         /* ==========================================
            BOOKMARKS LOCALSTORAGE MANAGER
@@ -1209,11 +1339,9 @@
             const index = savedBookmarks.indexOf(targetPage);
 
             if (index > -1) {
-                // Remove Bookmark
                 savedBookmarks.splice(index, 1);
                 triggerAlert(`Bookmark removed from Page ${targetPage}`);
             } else {
-                // Add Bookmark
                 savedBookmarks.push(targetPage);
                 savedBookmarks.sort((a,b) => a-b);
                 triggerAlert(`Page ${targetPage} bookmarked successfully!`, 'success');
@@ -1284,7 +1412,6 @@
             }
         }
 
-
         /* ==========================================
            TEXT SEARCH OVER PDF
            ========================================== */
@@ -1314,7 +1441,6 @@
                     
                     const queryIdx = pageText.toLowerCase().indexOf(query.toLowerCase());
                     if (queryIdx > -1) {
-                        // Extract context snippet
                         const snippetStart = Math.max(0, queryIdx - 25);
                         const snippetEnd = Math.min(pageText.length, queryIdx + query.length + 35);
                         let snippet = pageText.slice(snippetStart, snippetEnd);
@@ -1360,7 +1486,6 @@
                 item.className = "p-3 hover:bg-indigo-50/50 border border-slate-100 rounded-lg cursor-pointer transition text-left space-y-1";
                 item.setAttribute('onclick', `jumpToPage(${res.pageNumber})`);
                 
-                // Highlight search word matches inside snippet
                 const matchRegex = new RegExp(`(${query})`, 'gi');
                 const highlightedSnippet = res.snippet.replace(matchRegex, `<mark class="bg-amber-200 text-slate-900 rounded px-0.5">$1</mark>`);
 
@@ -1376,7 +1501,6 @@
 
             lucide.createIcons();
         }
-
 
         /* ==========================================
            FULLSCREEN TOGGLE ENGINE
